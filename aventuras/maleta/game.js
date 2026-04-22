@@ -140,7 +140,7 @@
 
     // Update HUD
     $("level-indicator").textContent = currentLevel.title;
-    $("item-counter").textContent = "0 / " + totalItems;
+    $("item-counter").textContent = "\uD83E\uDDF3 0 / " + totalItems;
     show("level-indicator");
     show("item-counter");
 
@@ -249,14 +249,14 @@
       "suitcase-part",
     ]);
 
-    // Lid rect — stored for close animation
+    // Lid rect — stored for close animation, hidden until suitcase closes
     lidObj = k.add([
       k.rect(w, hh + 18, { radius: [18, 18, 0, 0] }),
-      k.pos(x, y - hh + (hh + 18) / 2 - (hh + 18)),
+      k.pos(x, y - hh - (hh + 18) / 2),
       k.anchor("center"),
       k.color(61, 123, 176),
-      k.opacity(1),
-      k.z(5),
+      k.opacity(0),
+      k.z(100),
       k.timer(),
       "suitcase-part",
     ]);
@@ -458,7 +458,7 @@
     audioManager.snap();
 
     placedCount++;
-    $("item-counter").textContent = placedCount + " / " + totalItems;
+    $("item-counter").textContent = "\uD83E\uDDF3 " + placedCount + " / " + totalItems;
 
     // Reset hint timer
     hintTimer = 0;
@@ -485,7 +485,7 @@
     popupActive = true;
 
     $("popup-emoji").textContent = st.emoji;
-    $("popup-label").textContent = st.label;
+    $("popup-label").textContent = "\u00a1" + st.label + "!";
 
     var poseIdx = Math.floor(Math.random() * 6) + 1;
     $("popup-otto").src = "/assets/game/otto/otto-celebrate-" + poseIdx + ".png";
@@ -544,12 +544,15 @@
     audioManager.celebrate();
     hide("rotate-hint");
 
-    // Animate lid closing: tween lid down over the interior
+    // Animate lid closing: make visible and tween down
     if (lidObj) {
       var sc = currentLevel.suitcase;
-      var closedY = sc.y - sc.h / 2 + (sc.h / 2 + 18) / 2;
+      var startY = sc.y - sc.h / 2 - (sc.h / 2 + 18) / 2;
+      var closedY = sc.y - sc.h / 4;
+      lidObj.opacity = 1;
+      lidObj.pos = k.vec2(sc.x, startY);
       lidObj.tween(
-        lidObj.pos,
+        k.vec2(sc.x, startY),
         k.vec2(sc.x, closedY),
         settings.closeDuration / 1000,
         function (v) { lidObj.pos = v; },
