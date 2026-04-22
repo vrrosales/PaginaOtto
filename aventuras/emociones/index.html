@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<title>&iquest;C&oacute;mo se siente Otto?</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/aventuras/game-navbar.css">
+<style>
+:root{
+  --berry:#e26a73;
+  --ink:#2d1f17;
+  --cream:#fff6e4;
+  --leaf:#6bbf8a;
+  --leaf-2:#3d8f63;
+  --sun:#ffd76b;
+  --sun-2:#ffb347;
+  --vest:#5a9bd4;
+  --sky-1:#cfe9ff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#1a1410;touch-action:manipulation;-webkit-user-select:none;user-select:none;font-family:'Nunito',sans-serif;color:var(--ink)}
+
+#game-wrapper{position:relative;width:100%;height:100%;overflow:hidden;padding-top:48px}
+#game-canvas{position:absolute;top:48px;left:0;width:100%;height:calc(100% - 48px)}
+
+/* ---- Overlays ---- */
+.overlay{position:absolute;inset:0;top:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s ease}
+.overlay.hidden{opacity:0;pointer-events:none}
+
+/* ---- Loading ---- */
+#loading-screen{z-index:100;background:var(--cream)}
+.loading-otto{width:120px;height:auto;animation:bob 2s ease-in-out infinite}
+.loading-bar{width:200px;height:8px;background:rgba(45,31,23,.12);border-radius:4px;margin-top:24px;overflow:hidden}
+.loading-fill{height:100%;width:0;background:var(--berry);border-radius:4px;transition:width .3s ease}
+.loading-text{margin-top:12px;font-family:'Fredoka',sans-serif;font-size:14px;color:var(--ink);opacity:.6}
+
+/* ---- Start screen ---- */
+#start-screen{z-index:80;background:var(--cream)}
+.start-content{text-align:center;padding:24px}
+.start-otto{width:180px;height:auto;animation:bob 2.5s ease-in-out infinite}
+.start-content h1{font-family:'Fredoka',sans-serif;font-size:clamp(28px,5vw,48px);color:var(--ink);margin:16px 0 8px}
+.start-content p{font-size:clamp(14px,2.5vw,18px);color:var(--ink);opacity:.7;max-width:400px;margin:0 auto 24px}
+.btn-play{display:inline-block;padding:14px 48px;background:var(--berry);color:#fff;font-family:'Fredoka',sans-serif;font-size:20px;font-weight:600;border:none;border-radius:16px;cursor:pointer;box-shadow:0 5px 0 rgba(176,78,85,.5);transition:transform .15s,box-shadow .15s}
+.btn-play:hover{transform:translateY(-2px);box-shadow:0 7px 0 rgba(176,78,85,.5)}
+.btn-play:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(176,78,85,.5)}
+
+/* ---- Gameplay ---- */
+#gameplay{z-index:10;background:transparent;justify-content:flex-start;padding:16px}
+
+/* Situation bar */
+.situation-bar{width:100%;max-width:900px;text-align:center;padding:16px 24px;margin:0 auto 12px;background:rgba(255,246,228,.92);border-radius:20px;box-shadow:0 4px 16px rgba(45,31,23,.1)}
+.situation-bar p{font-family:'Fredoka',sans-serif;font-size:clamp(18px,3.5vw,28px);font-weight:600;line-height:1.3}
+
+/* Pose grid */
+.pose-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%;max-width:900px;margin:0 auto;flex:1;align-content:center}
+.pose-card{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 8px;background:rgba(255,246,228,.85);border:3px solid transparent;border-radius:20px;cursor:pointer;transition:transform .2s,border-color .2s,box-shadow .2s}
+.pose-card:hover{transform:scale(1.04);box-shadow:0 6px 20px rgba(45,31,23,.12)}
+.pose-card:active{transform:scale(.97)}
+.pose-card img{width:clamp(80px,12vw,150px);height:auto;pointer-events:none}
+.pose-card .catchphrase{font-family:'Fredoka',sans-serif;font-size:clamp(12px,1.8vw,16px);font-weight:600;margin-top:6px;text-align:center;color:var(--ink)}
+.pose-card.correct{border-color:var(--leaf);background:rgba(107,191,138,.2);animation:popIn .3s ease}
+.pose-card.wrong{animation:shake .4s ease}
+.pose-card.dimmed{opacity:.4;pointer-events:none}
+
+/* ---- Feedback popup ---- */
+#feedback-popup{z-index:90;background:rgba(45,31,23,.5)}
+.feedback-card{background:var(--cream);border-radius:24px;padding:24px 32px;text-align:center;max-width:480px;width:90%;animation:popIn .3s ease;box-shadow:0 8px 32px rgba(45,31,23,.2)}
+.feedback-card img{width:140px;height:auto;animation:bob 1.5s ease-in-out infinite}
+.feedback-card .emotion-label{font-family:'Fredoka',sans-serif;font-size:clamp(24px,4vw,36px);font-weight:700;margin:12px 0 8px}
+.feedback-card .explanation{font-size:clamp(14px,2.2vw,18px);color:var(--ink);opacity:.8;line-height:1.5}
+.feedback-card .unlock-badge{display:inline-block;margin-top:12px;padding:6px 16px;background:var(--sun);border-radius:12px;font-family:'Fredoka',sans-serif;font-size:13px;font-weight:600;color:var(--ink);animation:popIn .4s ease .2s both}
+
+/* ---- Nudge popup ---- */
+#nudge-popup{z-index:85;background:rgba(45,31,23,.3);pointer-events:none}
+.nudge-card{background:var(--cream);border-radius:20px;padding:20px 28px;text-align:center;max-width:420px;width:85%;animation:popIn .25s ease;box-shadow:0 6px 24px rgba(45,31,23,.15)}
+.nudge-card p{font-family:'Fredoka',sans-serif;font-size:clamp(15px,2.5vw,20px);font-weight:500;color:var(--ink);line-height:1.4}
+
+/* ---- Celebration ---- */
+#celebration-screen{z-index:85;background:var(--cream)}
+.celebration{text-align:center}
+.celebration img{width:160px;height:auto;animation:bob 1.2s ease-in-out infinite}
+.celebration h2{font-family:'Fredoka',sans-serif;font-size:clamp(28px,5vw,42px);color:var(--ink);margin:12px 0}
+.celebration p{font-size:clamp(14px,2.2vw,18px);color:var(--ink);opacity:.7}
+
+/* ---- Victory ---- */
+#victory-screen{z-index:95;background:var(--cream)}
+.victory{text-align:center;padding:24px}
+.victory img{width:160px;height:auto;animation:bob 2s ease-in-out infinite}
+.victory h1{font-family:'Fredoka',sans-serif;font-size:clamp(28px,5vw,48px);color:var(--ink);margin:12px 0 8px}
+.victory p{font-size:clamp(14px,2.2vw,18px);color:var(--ink);opacity:.7;margin-bottom:16px}
+.victory-emotions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:20px auto;max-width:600px}
+.victory-emotion{text-align:center;animation:popIn .3s ease both}
+.victory-emotion img{width:80px;height:auto}
+.victory-emotion span{display:block;font-family:'Fredoka',sans-serif;font-size:14px;font-weight:600;margin-top:4px}
+.btn-row{display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap}
+.btn-back{padding:12px 32px;background:transparent;color:var(--ink);font-family:'Fredoka',sans-serif;font-size:16px;font-weight:600;border:2px solid var(--ink);border-radius:14px;cursor:pointer;opacity:.5;transition:opacity .2s;text-decoration:none}
+.btn-back:hover{opacity:.8}
+
+/* ---- Confetti ---- */
+.confetti{position:absolute;border-radius:3px;animation:fall linear forwards;pointer-events:none}
+
+/* ---- Animations ---- */
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes popIn{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@keyframes fall{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+
+/* ---- Responsive ---- */
+@media(max-width:600px){
+  .pose-grid{grid-template-columns:repeat(2,1fr);gap:8px}
+  .pose-card{padding:8px 4px}
+  .pose-card img{width:clamp(60px,18vw,100px)}
+  #gameplay{padding:10px 8px}
+  .situation-bar{padding:10px 16px;margin-bottom:8px}
+}
+@media(max-height:500px){
+  .pose-card img{width:60px}
+  .pose-card .catchphrase{font-size:11px}
+  .situation-bar{padding:8px 12px;margin-bottom:6px}
+  .situation-bar p{font-size:16px}
+}
+</style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="game-navbar">
+  <span class="game-navbar__title">&iquest;C&oacute;mo se siente Otto?</span>
+  <div class="game-navbar__center">
+    <span class="hidden" id="scenario-counter"></span>
+    <span class="hidden" id="emotion-counter"></span>
+  </div>
+  <a href="/aventuras/" class="game-navbar__close" aria-label="Cerrar juego">&times;</a>
+</nav>
+
+<div id="game-wrapper">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Loading -->
+  <div id="loading-screen" class="overlay">
+    <img src="/assets/game/otto/otto-celebrate-1.png" alt="Otto" class="loading-otto"/>
+    <div class="loading-bar"><div class="loading-fill" id="loading-fill"></div></div>
+    <p class="loading-text">Cargando...</p>
+  </div>
+
+  <!-- Start -->
+  <div id="start-screen" class="overlay hidden">
+    <div class="start-content">
+      <img src="/assets/game/otto/otto-celebrate-5.png" alt="Otto emocionado" class="start-otto"/>
+      <h1>&iquest;C&oacute;mo se siente Otto?</h1>
+      <p>Descubre qu&eacute; siente Otto en cada situaci&oacute;n y aprende sobre las emociones.</p>
+      <button class="btn-play" id="start-btn">&iexcl;Jugar!</button>
+    </div>
+  </div>
+
+  <!-- Gameplay -->
+  <div id="gameplay" class="overlay hidden">
+    <div class="situation-bar" id="situation-bar">
+      <p id="situation-text"></p>
+    </div>
+    <div class="pose-grid" id="pose-grid"></div>
+  </div>
+
+  <!-- Feedback popup (correct answer) -->
+  <div id="feedback-popup" class="overlay hidden">
+    <div class="feedback-card">
+      <img id="feedback-otto" src="" alt="Otto"/>
+      <div class="emotion-label" id="feedback-emotion"></div>
+      <p class="explanation" id="feedback-explanation"></p>
+      <div class="unlock-badge hidden" id="feedback-unlock">&#x1f49d; &iexcl;Nueva emoci&oacute;n descubierta!</div>
+    </div>
+  </div>
+
+  <!-- Nudge popup (wrong answer) -->
+  <div id="nudge-popup" class="overlay hidden">
+    <div class="nudge-card">
+      <p id="nudge-text"></p>
+    </div>
+  </div>
+
+  <!-- Celebration -->
+  <div id="celebration-screen" class="overlay hidden">
+    <div class="celebration">
+      <img id="celebration-otto" src="" alt="Otto celebra"/>
+      <h2 id="celebration-title"></h2>
+      <p id="celebration-subtitle"></p>
+    </div>
+  </div>
+
+  <!-- Victory -->
+  <div id="victory-screen" class="overlay hidden">
+    <div class="victory">
+      <img src="/assets/game/otto/otto-celebrate-5.png" alt="Otto"/>
+      <h1>&iexcl;Eres experto en emociones!</h1>
+      <p>Descubriste c&oacute;mo se siente Otto en cada aventura.</p>
+      <div class="victory-emotions" id="victory-emotions"></div>
+      <div class="btn-row">
+        <button class="btn-play" id="replay-btn">Jugar de nuevo</button>
+        <a href="/aventuras/" class="btn-back">Volver</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://unpkg.com/kaplay@3001.0.19/dist/kaplay.js"></script>
+<script src="config.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

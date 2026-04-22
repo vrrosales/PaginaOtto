@@ -1,0 +1,148 @@
+// config.js — Game data for "¿Cómo se siente Otto?"
+// Emotion recognition / matching game
+
+var GAME_CONFIG = {
+  poses: [
+    {
+      id: 1,
+      image: "/assets/game/otto/otto-celebrate-1.png",
+      catchphrase: "\u00a1All\u00e1 voy!",
+      emotions: ["valiente", "emocionado"],
+      label: "Valiente",
+      color: "#e26a73",
+    },
+    {
+      id: 2,
+      image: "/assets/game/otto/otto-celebrate-2.png",
+      catchphrase: "\u00a1Hola, hola!",
+      emotions: ["amigable"],
+      label: "Amigable",
+      color: "#5a9bd4",
+    },
+    {
+      id: 3,
+      image: "/assets/game/otto/otto-celebrate-3.png",
+      catchphrase: "Canta conmigo",
+      emotions: ["feliz", "alegre"],
+      label: "Feliz",
+      color: "#ffd76b",
+    },
+    {
+      id: 4,
+      image: "/assets/game/otto/otto-celebrate-4.png",
+      catchphrase: "\u00a1Mira eso!",
+      emotions: ["curioso", "sorprendido"],
+      label: "Curioso",
+      color: "#6bbf8a",
+    },
+    {
+      id: 5,
+      image: "/assets/game/otto/otto-celebrate-5.png",
+      catchphrase: "\u00a1Qu\u00e9 emoci\u00f3n!",
+      emotions: ["emocionado"],
+      label: "Emocionado",
+      color: "#ffb347",
+    },
+    {
+      id: 6,
+      image: "/assets/game/otto/otto-celebrate-6.png",
+      catchphrase: "Aqu\u00ed estoy",
+      emotions: ["orgulloso", "tranquilo"],
+      label: "Orgulloso",
+      color: "#3d8f63",
+    },
+  ],
+
+  scenarios: [
+    {
+      id: 1,
+      situation: "Otto ve un lugar nuevo por primera vez",
+      validPoses: [4],
+      bestEmotion: "curioso",
+      explanation: "\u00a1S\u00ed! Otto se siente curioso porque quiere descubrir todo sobre ese lugar nuevo.",
+    },
+    {
+      id: 2,
+      situation: "Otto toca su guitarra con su amigo colibr\u00ed",
+      validPoses: [3],
+      bestEmotion: "feliz",
+      explanation: "\u00a1S\u00ed! Otto se siente feliz porque la m\u00fasica lo hace muy contento.",
+    },
+    {
+      id: 3,
+      situation: "Otto termina su viaje y llega a casa",
+      validPoses: [6],
+      bestEmotion: "orgulloso",
+      explanation: "\u00a1S\u00ed! Otto se siente orgulloso porque complet\u00f3 toda su aventura.",
+    },
+    {
+      id: 4,
+      situation: "Otto se prepara para cruzar un r\u00edo grande",
+      validPoses: [1],
+      bestEmotion: "valiente",
+      explanation: "\u00a1S\u00ed! Otto se siente valiente porque no tiene miedo de los retos.",
+    },
+    {
+      id: 5,
+      situation: "Otto conoce a un nuevo amigo en la playa",
+      validPoses: [2],
+      bestEmotion: "amigable",
+      explanation: "\u00a1S\u00ed! Otto se siente amigable porque le encanta conocer amigos nuevos.",
+    },
+    {
+      id: 6,
+      situation: "Otto encuentra una cascada muy muy alta",
+      validPoses: [4, 5],
+      bestEmotion: "curioso",
+      explanation: "\u00a1S\u00ed! Otto se siente curioso porque quiere saber de d\u00f3nde viene tanta agua.",
+    },
+    {
+      id: 7,
+      situation: "Otto recibe un regalo sorpresa",
+      validPoses: [5],
+      bestEmotion: "emocionado",
+      explanation: "\u00a1S\u00ed! Otto se siente emocionado porque no esperaba un regalo tan bonito.",
+    },
+    {
+      id: 8,
+      situation: "Otto le muestra su dibujo a sus amigos",
+      validPoses: [6],
+      bestEmotion: "orgulloso",
+      explanation: "\u00a1S\u00ed! Otto se siente orgulloso porque hizo su dibujo con mucho cari\u00f1o.",
+    },
+    {
+      id: 9,
+      situation: "Otto invita a un animalito t\u00edmido a jugar",
+      validPoses: [2],
+      bestEmotion: "amigable",
+      explanation: "\u00a1S\u00ed! Otto se siente amigable porque quiere que todos se diviertan juntos.",
+    },
+    {
+      id: 10,
+      situation: "Otto sube a la monta\u00f1a m\u00e1s alta de M\u00e9rida",
+      validPoses: [1],
+      bestEmotion: "valiente",
+      explanation: "\u00a1S\u00ed! Otto se siente valiente porque la monta\u00f1a es muy alta y \u00e9l no se rinde.",
+    },
+    {
+      id: 11,
+      situation: "Otto baila bajo la lluvia en la selva",
+      validPoses: [3],
+      bestEmotion: "feliz",
+      explanation: "\u00a1S\u00ed! Otto se siente feliz porque bailar bajo la lluvia es muy divertido.",
+    },
+    {
+      id: 12,
+      situation: "Otto descubre huellas misteriosas en la arena",
+      validPoses: [4],
+      bestEmotion: "curioso",
+      explanation: "\u00a1S\u00ed! Otto se siente curioso porque quiere saber qui\u00e9n dej\u00f3 esas huellas.",
+    },
+  ],
+
+  settings: {
+    popupDuration: 2800,
+    nudgeDuration: 2000,
+    celebrationDuration: 2800,
+  },
+};
