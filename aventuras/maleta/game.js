@@ -115,6 +115,7 @@
   var hintTimer = 0;
   var hintActive = false;
   var hintObj = null;       // item state being hinted
+  var hintCancel = null;    // cancel handle for hint onUpdate
   var popupActive = false;
   var lidObj = null;        // suitcase lid rect for close animation
 
@@ -523,8 +524,8 @@
     if (!hintObj) return;
     hintActive = true;
 
-    // Pulse scale oscillation
-    hintObj.obj.onUpdate(function () {
+    // Pulse scale oscillation — store cancel handle
+    hintCancel = hintObj.obj.onUpdate(function () {
       if (!hintActive || hintObj.placed) return;
       var scale = 1 + Math.sin(k.time() * 5) * 0.12;
       hintObj.obj.scale = k.vec2(scale, scale);
@@ -532,6 +533,10 @@
   }
 
   function deactivateHint() {
+    if (hintCancel) {
+      hintCancel();
+      hintCancel = null;
+    }
     if (hintObj && hintObj.obj) {
       hintObj.obj.scale = k.vec2(1, 1);
     }
@@ -548,7 +553,7 @@
     if (lidObj) {
       var sc = currentLevel.suitcase;
       var startY = sc.y - sc.h / 2 - (sc.h / 2 + 18) / 2;
-      var closedY = sc.y - sc.h / 4;
+      var closedY = sc.y;
       lidObj.opacity = 1;
       lidObj.pos = k.vec2(sc.x, startY);
       lidObj.tween(
