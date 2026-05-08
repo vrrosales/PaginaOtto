@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>S&iacute;labas Viajeras &mdash; Otto y su maleta</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/aventuras/game-navbar.css">
+<style>
+  :root {
+    --berry:#e26a73;
+    --ink:#2d1f17;
+    --cream:#fff6e4;
+    --leaf:#6bbf8a;
+    --leaf-2:#3d8f63;
+    --vest:#5a9bd4;
+    --vest-2:#3d7bb0;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body {
+    width:100%; height:100%;
+    overflow:hidden;
+    background:#1a1410;
+    touch-action:manipulation;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  #game-wrapper {
+    position:absolute;
+    top:48px; left:0; right:0; bottom:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  canvas { display:block; }
+
+  /* ---- Loading overlay ---- */
+  .overlay {
+    position:absolute; inset:0; z-index:100;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:var(--cream);
+    transition:opacity .4s ease;
+  }
+  .overlay.hidden { opacity:0; pointer-events:none; }
+  .loading-otto { width:160px; height:160px; object-fit:contain; animation:bob 2s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+  .loading-bar {
+    width:240px; height:14px; background:#e8dcc8; border-radius:999px; margin:24px 0 16px;
+    overflow:hidden;
+  }
+  .loading-fill {
+    height:100%; width:0%; background:var(--berry); border-radius:999px;
+    transition:width .3s ease;
+  }
+  .loading-text {
+    font-family:'Fredoka',sans-serif; font-size:18px; font-weight:600;
+    color:var(--ink);
+  }
+
+  /* ---- Word hint (emoji + text over canvas) ---- */
+  .word-hint {
+    position:absolute;
+    top:6%; left:50%; transform:translateX(-50%);
+    text-align:center; z-index:15; pointer-events:none;
+  }
+  .word-hint.hidden { display:none; }
+  .hint-emoji { font-size:80px; display:block; line-height:1.1; }
+  .hint-text {
+    font-family:'Nunito',sans-serif; font-size:20px; font-weight:700;
+    color:var(--ink); margin-top:4px;
+    text-shadow:0 1px 4px rgba(255,246,228,.8);
+  }
+
+  /* ---- Word popup overlay ---- */
+  .popup {
+    position:absolute; inset:0; z-index:90;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(45,31,23,.45);
+    opacity:1; transition:opacity .3s ease;
+  }
+  .popup.hidden { opacity:0; pointer-events:none; }
+  .popup-card {
+    background:#fff; border-radius:32px; padding:36px 44px;
+    text-align:center; max-width:360px; width:90%;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);
+    animation:popIn .35s ease;
+  }
+  @keyframes popIn { from{transform:scale(.7);opacity:0} to{transform:scale(1);opacity:1} }
+  .popup-emoji { font-size:64px; display:block; margin-bottom:8px; }
+  .popup-word {
+    font-family:'Fredoka',sans-serif; font-size:36px; font-weight:700;
+    color:var(--berry); margin-bottom:4px;
+  }
+  .popup-otto {
+    width:120px; height:120px; object-fit:contain; margin-top:12px;
+    animation:bob 1.5s ease-in-out infinite;
+  }
+
+  /* ---- Navbar word counter ---- */
+  .word-counter {
+    background:rgba(45,31,23,.08); padding:4px 12px; border-radius:999px;
+    font-family:'Fredoka',sans-serif; font-size:13px; font-weight:600;
+    color:var(--ink);
+  }
+  .word-counter.hidden { display:none; }
+
+  /* ---- Victory overlay ---- */
+  .victory {
+    position:absolute; inset:0; z-index:95;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:var(--cream);
+    opacity:1; transition:opacity .4s ease;
+  }
+  .victory.hidden { opacity:0; pointer-events:none; }
+  .victory h1 {
+    font-family:'Fredoka',sans-serif; font-size:clamp(28px,5vw,48px);
+    color:var(--ink); margin-bottom:8px; text-align:center;
+  }
+  .victory p {
+    font-family:'Nunito',sans-serif; font-size:18px; color:#4a372a;
+    margin-bottom:24px; text-align:center; max-width:400px; padding:0 20px;
+  }
+  .victory-words {
+    display:flex; flex-wrap:wrap; justify-content:center; gap:10px;
+    max-width:560px; margin-bottom:32px; padding:0 16px;
+  }
+  .victory-word {
+    padding:8px 18px; border-radius:16px;
+    background:var(--berry); color:#fff;
+    font-family:'Fredoka',sans-serif; font-size:18px; font-weight:600;
+    animation:letterPop .3s ease both;
+  }
+  .victory-otto { width:200px; height:200px; object-fit:contain; margin-bottom:16px; animation:bob 2s ease-in-out infinite; }
+  .victory-btns { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  .btn-game {
+    display:inline-flex; align-items:center; gap:8px;
+    padding:14px 28px; border-radius:999px; border:none; cursor:pointer;
+    font-family:'Fredoka',sans-serif; font-weight:600; font-size:17px;
+    text-decoration:none; transition:transform .15s ease,box-shadow .15s ease;
+  }
+  .btn-game--primary { background:var(--berry); color:#fff; box-shadow:0 5px 0 #b04e55; }
+  .btn-game--primary:hover { transform:translateY(-2px); box-shadow:0 7px 0 #b04e55; }
+  .btn-game--ghost { background:#fff; color:var(--ink); box-shadow:0 5px 0 rgba(0,0,0,.08); }
+  .btn-game--ghost:hover { transform:translateY(-2px); box-shadow:0 7px 0 rgba(0,0,0,.08); }
+  @keyframes letterPop { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+
+  /* ---- Celebration overlay ---- */
+  .celebration {
+    position:absolute; inset:0; z-index:85;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(255,246,228,.92);
+    transition:opacity .3s ease;
+  }
+  .celebration.hidden { opacity:0; pointer-events:none; }
+  .celebration h2 {
+    font-family:'Fredoka',sans-serif; font-size:clamp(28px,5vw,42px);
+    color:var(--ink); margin-bottom:8px;
+  }
+  .celebration p {
+    font-family:'Nunito',sans-serif; font-size:18px; color:#4a372a;
+  }
+  .celebration-otto { width:180px; height:180px; object-fit:contain; margin-bottom:16px; animation:bob 1.2s ease-in-out infinite; }
+  .confetti { position:absolute; width:12px; height:12px; border-radius:3px; animation:fall linear forwards; pointer-events:none; }
+  @keyframes fall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(100vh) rotate(720deg);opacity:0} }
+
+  /* ---- Start screen ---- */
+  .start-screen {
+    position:absolute; inset:0; z-index:80;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:var(--cream);
+  }
+  .start-screen.hidden { display:none; }
+  .start-screen h1 {
+    font-family:'Fredoka',sans-serif; font-size:clamp(32px,6vw,52px);
+    color:var(--ink); margin-bottom:8px; text-align:center;
+  }
+  .start-screen p {
+    font-family:'Nunito',sans-serif; font-size:18px; color:#4a372a;
+    margin-bottom:28px; text-align:center; max-width:400px; padding:0 20px;
+  }
+  .start-otto { width:200px; height:200px; object-fit:contain; margin-bottom:20px; animation:bob 2.5s ease-in-out infinite; }
+
+  /* Level selection buttons */
+  .level-select {
+    display:flex; flex-direction:column; gap:14px;
+    width:100%; max-width:320px; padding:0 20px;
+  }
+  .level-btn {
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    padding:14px 24px; border-radius:24px; border:none; cursor:pointer;
+    font-family:'Fredoka',sans-serif;
+    transition:transform .15s ease, box-shadow .15s ease;
+    color:#fff;
+  }
+  .level-btn:hover { transform:translateY(-2px); }
+  .level-btn:active { transform:translateY(2px); box-shadow:none !important; }
+  .level-btn--easy   { background:var(--leaf); box-shadow:0 5px 0 var(--leaf-2); }
+  .level-btn--normal { background:var(--vest); box-shadow:0 5px 0 var(--vest-2); }
+  .level-btn--hard   { background:var(--berry); box-shadow:0 5px 0 #b04e55; }
+  .level-stars { font-size:20px; line-height:1; }
+  .level-name  { font-size:22px; font-weight:700; }
+  .level-desc  { font-size:14px; opacity:0.9; font-weight:500; }
+</style>
+</head>
+<body>
+
+<nav class="game-navbar">
+  <span class="game-navbar__title">S&iacute;labas Viajeras</span>
+  <div class="game-navbar__center">
+    <span class="word-counter hidden" id="word-counter"></span>
+  </div>
+  <a href="/aventuras/" class="game-navbar__close" aria-label="Cerrar juego">&times;</a>
+</nav>
+
+<div id="game-wrapper">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Word hint (HTML over canvas) -->
+  <div class="word-hint hidden" id="word-hint">
+    <span class="hint-emoji" id="hint-emoji"></span>
+    <p class="hint-text" id="hint-text"></p>
+  </div>
+
+  <!-- Loading -->
+  <div class="overlay" id="loading-screen">
+    <img src="/assets/game/otto/otto-celebrate-1.png" class="loading-otto" alt="Otto" />
+    <div class="loading-bar"><div class="loading-fill" id="loading-fill"></div></div>
+    <p class="loading-text">Cargando aventura...</p>
+  </div>
+
+  <!-- Start screen (difficulty selection) -->
+  <div class="start-screen hidden" id="start-screen">
+    <img src="/assets/game/otto/otto-celebrate-4.png" class="start-otto" alt="Otto" />
+    <h1>&iexcl;S&iacute;labas Viajeras!</h1>
+    <p>Arrastra las s&iacute;labas para formar palabras con Otto.</p>
+    <div class="level-select">
+      <button class="level-btn level-btn--easy" data-level="0">
+        <span class="level-stars">&#x2b50;</span>
+        <span class="level-name">F&aacute;cil</span>
+        <span class="level-desc">Palabras de 2 s&iacute;labas</span>
+      </button>
+      <button class="level-btn level-btn--normal" data-level="1">
+        <span class="level-stars">&#x2b50;&#x2b50;</span>
+        <span class="level-name">Normal</span>
+        <span class="level-desc">Palabras de 3 s&iacute;labas</span>
+      </button>
+      <button class="level-btn level-btn--hard" data-level="2">
+        <span class="level-stars">&#x2b50;&#x2b50;&#x2b50;</span>
+        <span class="level-name">Dif&iacute;cil</span>
+        <span class="level-desc">Palabras de 4 s&iacute;labas</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Word complete popup -->
+  <div class="popup hidden" id="word-popup">
+    <div class="popup-card">
+      <span class="popup-emoji" id="popup-emoji"></span>
+      <p class="popup-word" id="popup-word"></p>
+      <img class="popup-otto" id="popup-otto" alt="Otto" />
+    </div>
+  </div>
+
+  <!-- Celebration -->
+  <div class="celebration hidden" id="celebration-screen">
+    <img class="celebration-otto" id="celebration-otto" alt="Otto" />
+    <h2 id="celebration-title">&iexcl;Muy bien!</h2>
+    <p id="celebration-subtitle">Siguiente palabra...</p>
+  </div>
+
+  <!-- Victory -->
+  <div class="victory hidden" id="victory-screen">
+    <img src="/assets/game/otto/otto-celebrate-5.png" class="victory-otto" alt="Otto celebrando" />
+    <h1>&iexcl;Formaste todas las palabras!</h1>
+    <p>Eres un campe&oacute;n de las s&iacute;labas. &iexcl;Otto est&aacute; muy orgulloso!</p>
+    <div class="victory-words" id="victory-words"></div>
+    <div class="victory-btns">
+      <button class="btn-game btn-game--primary" id="replay-btn">&#x1f504; Jugar de nuevo</button>
+      <a href="/aventuras/" class="btn-game btn-game--ghost">&#x2190; Volver</a>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/kaplay@3001.0.19/dist/kaplay.js"></script>
+<script src="config.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>La Maleta de Formas &mdash; Otto y su maleta</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/aventuras/game-navbar.css">
+<style>
+  :root {
+    --berry:#e26a73;
+    --ink:#2d1f17;
+    --cream:#fff6e4;
+    --sun:#ffd76b;
+    --leaf:#6bbf8a;
+    --vest:#5a9bd4;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body {
+    width:100%; height:100%;
+    overflow:hidden;
+    background:#1a1410;
+    touch-action:manipulation;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  #game-wrapper {
+    position:absolute;
+    top:48px; left:0; right:0; bottom:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  canvas { display:block; }
+
+  /* ---- Loading overlay ---- */
+  .overlay {
+    position:absolute; inset:0; z-index:100;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:var(--cream);
+    transition:opacity .4s ease;
+  }
+  .overlay.hidden { opacity:0; pointer-events:none; }
+  .loading-otto { width:160px; height:160px; object-fit:contain; animation:bob 2s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+  .loading-bar {
+    width:240px; height:14px; background:#e8dcc8; border-radius:999px; margin:24px 0 16px;
+    overflow:hidden;
+  }
+  .loading-fill {
+    height:100%; width:0%; background:var(--berry); border-radius:999px;
+    transition:width .3s ease;
+  }
+  .loading-text {
+    font-family:'Fredoka',sans-serif; font-size:18px; font-weight:600;
+    color:var(--ink);
+  }
+
+  /* ---- Start screen ---- */
+  .start-screen {
+    position:absolute; inset:0; z-index:80;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:var(--cream);
+  }
+  .start-screen.hidden { display:none; }
+  .start-screen h1 {
+    font-family:'Fredoka',sans-serif; font-size:clamp(28px,5vw,48px);
+    color:var(--ink); margin-bottom:8px; text-align:center;
+  }
+  .start-screen p {
+    font-family:'Nunito',sans-serif; font-size:17px; color:#4a372a;
+    margin-bottom:28px; text-align:center; max-width:420px; padding:0 20px;
+  }
+  .start-otto { width:180px; height:180px; object-fit:contain; margin-bottom:16px; animation:bob 2.5s ease-in-out infinite; }
+
+  /* Level selector buttons */
+  .level-buttons {
+    display:flex; gap:12px; flex-wrap:wrap; justify-content:center; padding:0 16px;
+  }
+  .level-btn {
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    padding:16px 24px; border-radius:20px; border:3px solid transparent;
+    background:#fff; cursor:pointer;
+    transition:all .15s ease;
+    box-shadow:0 4px 12px rgba(0,0,0,.08);
+    min-width:130px;
+  }
+  .level-btn:hover { transform:translateY(-3px); box-shadow:0 8px 20px rgba(0,0,0,.12); border-color:var(--sun); }
+  .level-btn:active { transform:translateY(0); }
+  .level-icon { font-size:22px; line-height:1; }
+  .level-name {
+    font-family:'Fredoka',sans-serif; font-size:17px; font-weight:600; color:var(--ink);
+  }
+  .level-desc {
+    font-family:'Nunito',sans-serif; font-size:13px; color:#7a6555;
+  }
+
+  /* ---- Progress counter (in navbar) ---- */
+  .progress-counter {
+    background:rgba(45,31,23,.08); padding:4px 12px; border-radius:999px;
+    font-family:'Fredoka',sans-serif; font-size:13px; font-weight:600;
+    color:var(--ink);
+  }
+  .progress-counter.hidden { display:none; }
+
+  /* ---- Shape name toast ---- */
+  .shape-toast {
+    position:absolute; bottom:20%; left:50%; transform:translateX(-50%); z-index:60;
+    background:rgba(255,255,255,.95); padding:14px 32px; border-radius:999px;
+    box-shadow:0 8px 28px rgba(0,0,0,.15);
+    animation:toastPop .25s ease;
+    transition:opacity .3s ease;
+  }
+  .shape-toast.hidden { opacity:0; pointer-events:none; }
+  .shape-toast-text {
+    font-family:'Fredoka',sans-serif; font-size:26px; font-weight:700;
+    color:var(--ink);
+  }
+  @keyframes toastPop { from{transform:translateX(-50%) scale(.8);opacity:0} to{transform:translateX(-50%) scale(1);opacity:1} }
+
+  /* ---- Celebration overlay ---- */
+  .celebration {
+    position:absolute; inset:0; z-index:85;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(255,246,228,.92);
+    transition:opacity .3s ease;
+  }
+  .celebration.hidden { opacity:0; pointer-events:none; }
+  .celebration h2 {
+    font-family:'Fredoka',sans-serif; font-size:clamp(28px,5vw,42px);
+    color:var(--ink); margin-bottom:8px;
+  }
+  .celebration p {
+    font-family:'Nunito',sans-serif; font-size:18px; color:#4a372a;
+  }
+  .celebration-otto { width:180px; height:180px; object-fit:contain; margin-bottom:16px; animation:bob 1.2s ease-in-out infinite; }
+  .confetti { position:absolute; width:12px; height:12px; border-radius:3px; animation:fall linear forwards; pointer-events:none; }
+  @keyframes fall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(100vh) rotate(720deg);opacity:0} }
+
+  /* ---- Victory overlay ---- */
+  .victory {
+    position:absolute; inset:0; z-index:95;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:var(--cream);
+    opacity:1; transition:opacity .4s ease;
+  }
+  .victory.hidden { opacity:0; pointer-events:none; }
+  .victory h1 {
+    font-family:'Fredoka',sans-serif; font-size:clamp(28px,5vw,48px);
+    color:var(--ink); margin-bottom:8px; text-align:center;
+  }
+  .victory p {
+    font-family:'Nunito',sans-serif; font-size:18px; color:#4a372a;
+    margin-bottom:24px; text-align:center; max-width:420px; padding:0 20px;
+  }
+  .victory-shapes {
+    display:flex; flex-wrap:wrap; justify-content:center; gap:12px;
+    max-width:420px; margin-bottom:32px; padding:0 16px;
+  }
+  .victory-shape {
+    width:56px; height:56px; border-radius:16px;
+    background:#fff; font-size:32px;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 3px 10px rgba(0,0,0,.1);
+    animation:shapePop .3s ease both;
+  }
+  @keyframes shapePop { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+  .victory-otto { width:200px; height:200px; object-fit:contain; margin-bottom:16px; animation:bob 2s ease-in-out infinite; }
+  .victory-btns { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+  .btn-game {
+    display:inline-flex; align-items:center; gap:8px;
+    padding:14px 28px; border-radius:999px; border:none; cursor:pointer;
+    font-family:'Fredoka',sans-serif; font-weight:600; font-size:17px;
+    text-decoration:none; transition:transform .15s ease,box-shadow .15s ease;
+  }
+  .btn-game--primary { background:var(--berry); color:#fff; box-shadow:0 5px 0 #b04e55; }
+  .btn-game--primary:hover { transform:translateY(-2px); box-shadow:0 7px 0 #b04e55; }
+  .btn-game--ghost { background:#fff; color:var(--ink); box-shadow:0 5px 0 rgba(0,0,0,.08); }
+  .btn-game--ghost:hover { transform:translateY(-2px); box-shadow:0 7px 0 rgba(0,0,0,.08); }
+
+  /* ---- Responsive ---- */
+  @media (max-width:700px) {
+    .level-btn { min-width:110px; padding:12px 16px; }
+    .level-name { font-size:15px; }
+    .level-desc { font-size:12px; }
+    .shape-toast-text { font-size:22px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="game-navbar">
+  <span class="game-navbar__title">La Maleta de Formas</span>
+  <div class="game-navbar__center">
+    <span class="hidden progress-counter" id="progress-counter"></span>
+  </div>
+  <a href="/aventuras/" class="game-navbar__close" aria-label="Cerrar juego">&times;</a>
+</nav>
+
+<div id="game-wrapper">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Loading -->
+  <div class="overlay" id="loading-screen">
+    <img src="/assets/game/otto/otto-celebrate-1.png" class="loading-otto" alt="Otto" />
+    <div class="loading-bar"><div class="loading-fill" id="loading-fill"></div></div>
+    <p class="loading-text">Cargando aventura...</p>
+  </div>
+
+  <!-- Start screen with level selector -->
+  <div class="start-screen hidden" id="start-screen">
+    <img src="/assets/game/otto/otto-celebrate-2.png" class="start-otto" alt="Otto" />
+    <h1>La Maleta de Formas</h1>
+    <p>Ayuda a Otto a empacar su maleta. &iexcl;Arrastra cada forma a su lugar!</p>
+    <div class="level-buttons">
+      <button class="level-btn" id="level-1-btn">
+        <span class="level-icon">&#x2B50;</span>
+        <span class="level-name">Nivel 1</span>
+        <span class="level-desc">3 formas b&aacute;sicas</span>
+      </button>
+      <button class="level-btn" id="level-2-btn">
+        <span class="level-icon">&#x2B50;&#x2B50;</span>
+        <span class="level-name">Nivel 2</span>
+        <span class="level-desc">6 formas</span>
+      </button>
+      <button class="level-btn" id="level-3-btn">
+        <span class="level-icon">&#x2B50;&#x2B50;&#x2B50;</span>
+        <span class="level-name">Nivel 3</span>
+        <span class="level-desc">Formas y colores</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Shape name toast -->
+  <div class="shape-toast hidden" id="shape-toast">
+    <span class="shape-toast-text" id="shape-toast-text"></span>
+  </div>
+
+  <!-- Celebration -->
+  <div class="celebration hidden" id="celebration-screen">
+    <img class="celebration-otto" id="celebration-otto" alt="Otto" />
+    <h2>&iexcl;Maleta lista!</h2>
+    <p>Otto empac&oacute; todas las formas.</p>
+  </div>
+
+  <!-- Victory -->
+  <div class="victory hidden" id="victory-screen">
+    <img src="/assets/game/otto/otto-celebrate-6.png" class="victory-otto" alt="Otto celebrando" />
+    <h1>&iexcl;Maleta empacada!</h1>
+    <p>Conoces todas las formas. &iexcl;Otto est&aacute; listo para viajar!</p>
+    <div class="victory-shapes" id="victory-shapes"></div>
+    <div class="victory-btns">
+      <button class="btn-game btn-game--primary" id="replay-btn">&#x1f504; Jugar de nuevo</button>
+      <a href="/aventuras/" class="btn-game btn-game--ghost">&larr; Volver</a>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/kaplay@3001.0.19/dist/kaplay.js"></script>
+<script src="config.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

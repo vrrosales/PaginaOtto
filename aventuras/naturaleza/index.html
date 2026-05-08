@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Explora la Naturaleza &mdash; Otto y su maleta</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/aventuras/game-navbar.css">
+<style>
+  :root {
+    --berry:#e26a73;
+    --ink:#2d1f17;
+    --cream:#fff6e4;
+    --leaf-2:#3d8f63;
+    --sun:#ffd76b;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body {
+    width:100%; height:100%;
+    overflow:hidden;
+    background:#1a1410;
+    touch-action:manipulation;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  #game-wrapper {
+    position:absolute;
+    top:48px; left:0; right:0; bottom:0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  canvas { display:block; }
+
+  /* ---- Loading overlay ---- */
+  .overlay {
+    position:absolute; inset:0; z-index:100;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:var(--cream);
+    transition:opacity .4s ease;
+  }
+  .overlay.hidden { opacity:0; pointer-events:none; }
+  .loading-otto { width:160px; height:160px; object-fit:contain; animation:bob 2s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+  .loading-bar {
+    width:240px; height:14px; background:#e8dcc8; border-radius:999px; margin:24px 0 16px;
+    overflow:hidden;
+  }
+  .loading-fill {
+    height:100%; width:0%; background:var(--leaf-2); border-radius:999px;
+    transition:width .3s ease;
+  }
+  .loading-text {
+    font-family:'Fredoka',sans-serif; font-size:18px; font-weight:600;
+    color:var(--ink);
+  }
+
+  /* ---- Fact popup overlay ---- */
+  .popup {
+    position:absolute; inset:0; z-index:90;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(45,31,23,.45);
+    opacity:1; transition:opacity .3s ease;
+    cursor:pointer;
+  }
+  .popup.hidden { opacity:0; pointer-events:none; }
+  .popup-card {
+    background:#fff; border-radius:32px; padding:32px 36px;
+    text-align:center; max-width:400px; width:90%;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);
+    transform:scale(1); animation:popIn .35s ease;
+  }
+  @keyframes popIn { from{transform:scale(.7);opacity:0} to{transform:scale(1);opacity:1} }
+  .fact-emoji { font-size:56px; display:block; margin-bottom:8px; }
+  .fact-name {
+    font-family:'Fredoka',sans-serif; font-size:28px; font-weight:700;
+    color:var(--ink); margin-bottom:4px;
+  }
+  .fact-category {
+    display:inline-block;
+    font-family:'Nunito',sans-serif; font-size:13px; font-weight:700;
+    color:#fff; background:var(--leaf-2); padding:3px 12px; border-radius:999px;
+    margin-bottom:12px;
+  }
+  .fact-text {
+    font-family:'Nunito',sans-serif; font-size:17px; font-weight:600;
+    color:#4a372a; line-height:1.5; margin-bottom:12px;
+  }
+  .popup-otto {
+    width:100px; height:100px; object-fit:contain;
+    animation:bob 1.5s ease-in-out infinite;
+  }
+  .fact-dismiss {
+    font-family:'Nunito',sans-serif; font-size:12px; font-weight:600;
+    color:#b0a090; margin-top:4px;
+  }
+
+  /* ---- HUD counters (in navbar) ---- */
+  .scene-counter, .discovery-count, .total-count {
+    background:rgba(45,31,23,.08); padding:4px 12px; border-radius:999px;
+    font-family:'Fredoka',sans-serif; font-size:13px; font-weight:600;
+    color:var(--ink);
+  }
+  .total-count { background:rgba(61,143,99,.15); color:var(--leaf-2); }
+  .scene-counter.hidden, .discovery-count.hidden, .total-count.hidden { display:none; }
+
+  /* ---- Badge toast ---- */
+  .badge-toast {
+    position:absolute; bottom:24px; left:50%; transform:translateX(-50%);
+    z-index:110;
+    background:linear-gradient(135deg, var(--sun), #ffb347);
+    padding:14px 28px; border-radius:999px;
+    display:flex; align-items:center; gap:10px;
+    box-shadow:0 6px 24px rgba(0,0,0,.25);
+    animation:slideUp .4s ease;
+    transition:opacity .3s ease;
+  }
+  .badge-toast.hidden { opacity:0; pointer-events:none; }
+  @keyframes slideUp { from{transform:translateX(-50%) translateY(40px);opacity:0} to{transform:translateX(-50%) translateY(0);opacity:1} }
+  .badge-toast-emoji { font-size:28px; }
+  .badge-toast-text {
+    font-family:'Fredoka',sans-serif; font-size:18px; font-weight:700;
+    color:var(--ink);
+  }
+
+  /* ---- Celebration overlay ---- */
+  .celebration {
+    position:absolute; inset:0; z-index:85;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(255,246,228,.92);
+    transition:opacity .3s ease;
+  }
+  .celebration.hidden { opacity:0; pointer-events:none; }
+  .celebration h2 {
+    font-family:'Fredoka',sans-serif; font-size:clamp(28px,5vw,42px);
+    color:var(--ink); margin-bottom:8px;
+  }
+  .celebration p {
+    font-family:'Nunito',sans-serif; font-size:18px; color:#4a372a;
+  }
+  .celebration-otto { width:180px; height:180px; object-fit:contain; margin-bottom:16px; animation:bob 1.2s ease-in-out infinite; }
+  .confetti { position:absolute; width:12px; height:12px; border-radius:3px; animation:fall linear forwards; pointer-events:none; }
+  @keyframes fall { 0%{transform:translateY(-20px) rotate(0deg);opacity:1} 100%{transform:translateY(100vh) rotate(720deg);opacity:0} }
+
+  /* ---- Start screen ---- */
+  .start-screen {
+    position:absolute; inset:0; z-index:80;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:var(--cream);
+  }
+  .start-screen.hidden { display:none; }
+  .start-screen h1 {
+    font-family:'Fredoka',sans-serif; font-size:clamp(32px,6vw,52px);
+    color:var(--ink); margin-bottom:8px; text-align:center;
+  }
+  .start-screen p {
+    font-family:'Nunito',sans-serif; font-size:18px; color:#4a372a;
+    margin-bottom:32px; text-align:center; max-width:420px; padding:0 20px;
+  }
+  .start-otto { width:200px; height:200px; object-fit:contain; margin-bottom:20px; animation:bob 2.5s ease-in-out infinite; }
+
+  /* ---- Intro overlay ---- */
+  .intro-overlay {
+    position:absolute; inset:0; z-index:60;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(255,246,228,.82);
+    transition:opacity .4s ease;
+  }
+  .intro-overlay.hidden { opacity:0; pointer-events:none; }
+  .intro-card {
+    background:#fff; border-radius:36px; padding:40px 36px; text-align:center;
+    max-width:420px; width:90%;
+    box-shadow:0 16px 48px rgba(0,0,0,.15), 0 6px 0 rgba(0,0,0,.06);
+  }
+  .intro-card img { width:140px; height:140px; object-fit:contain; margin-bottom:12px; animation:bob 2s ease-in-out infinite; }
+  .intro-card h2 {
+    font-family:'Fredoka',sans-serif; font-size:28px; font-weight:700;
+    color:var(--ink); margin-bottom:8px;
+  }
+  .intro-card p {
+    font-family:'Nunito',sans-serif; font-size:16px; color:#4a372a;
+    margin-bottom:24px; line-height:1.6;
+  }
+
+  /* ---- Victory overlay ---- */
+  .victory {
+    position:absolute; inset:0; z-index:95;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:var(--cream);
+    opacity:1; transition:opacity .4s ease;
+  }
+  .victory.hidden { opacity:0; pointer-events:none; }
+  .victory h1 {
+    font-family:'Fredoka',sans-serif; font-size:clamp(28px,5vw,48px);
+    color:var(--ink); margin-bottom:8px; text-align:center;
+  }
+  .victory p {
+    font-family:'Nunito',sans-serif; font-size:18px; color:#4a372a;
+    margin-bottom:8px; text-align:center; max-width:400px; padding:0 20px;
+  }
+  .victory-otto { width:200px; height:200px; object-fit:contain; margin-bottom:16px; animation:bob 2s ease-in-out infinite; }
+  .victory-stats {
+    font-family:'Fredoka',sans-serif; font-size:20px; font-weight:600;
+    color:var(--leaf-2); margin-bottom:16px;
+  }
+  .victory-badge {
+    display:flex; align-items:center; gap:10px;
+    background:linear-gradient(135deg, var(--sun), #ffb347);
+    padding:12px 24px; border-radius:999px;
+    margin-bottom:20px;
+    box-shadow:0 4px 12px rgba(0,0,0,.12);
+  }
+  .victory-badge.hidden { display:none; }
+  .victory-badge-emoji { font-size:32px; }
+  .victory-badge-name {
+    font-family:'Fredoka',sans-serif; font-size:18px; font-weight:700;
+    color:var(--ink);
+  }
+  .victory-categories {
+    display:flex; flex-wrap:wrap; justify-content:center; gap:12px;
+    margin-bottom:28px; padding:0 16px;
+  }
+  .victory-cat {
+    display:flex; flex-direction:column; align-items:center; gap:2px;
+    background:#fff; padding:10px 16px; border-radius:16px;
+    box-shadow:0 3px 0 rgba(0,0,0,.06);
+  }
+  .victory-cat-emoji { font-size:24px; }
+  .victory-cat-label {
+    font-family:'Nunito',sans-serif; font-size:12px; font-weight:700;
+    color:#4a372a;
+  }
+  .victory-cat-count {
+    font-family:'Fredoka',sans-serif; font-size:16px; font-weight:700;
+    color:var(--leaf-2);
+  }
+  .victory-btns { display:flex; gap:12px; flex-wrap:wrap; justify-content:center; }
+
+  /* ---- Shared buttons ---- */
+  .btn-game {
+    display:inline-flex; align-items:center; gap:8px;
+    padding:14px 28px; border-radius:999px; border:none; cursor:pointer;
+    font-family:'Fredoka',sans-serif; font-weight:600; font-size:17px;
+    text-decoration:none; transition:transform .15s ease,box-shadow .15s ease;
+  }
+  .btn-game--primary { background:var(--leaf-2); color:#fff; box-shadow:0 5px 0 #2a6d47; }
+  .btn-game--primary:hover { transform:translateY(-2px); box-shadow:0 7px 0 #2a6d47; }
+  .btn-game--ghost { background:#fff; color:var(--ink); box-shadow:0 5px 0 rgba(0,0,0,.08); }
+  .btn-game--ghost:hover { transform:translateY(-2px); box-shadow:0 7px 0 rgba(0,0,0,.08); }
+</style>
+</head>
+<body>
+
+<nav class="game-navbar">
+  <span class="game-navbar__title">Explora la Naturaleza</span>
+  <div class="game-navbar__center">
+    <span class="hidden" id="scene-counter"></span>
+    <span class="hidden" id="discovery-count"></span>
+    <span class="hidden" id="total-count"></span>
+  </div>
+  <a href="/aventuras/" class="game-navbar__close" aria-label="Cerrar juego">&times;</a>
+</nav>
+
+<div id="game-wrapper">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Loading -->
+  <div class="overlay" id="loading-screen">
+    <img src="/assets/game/otto/otto-celebrate-1.png" class="loading-otto" alt="Otto" />
+    <div class="loading-bar"><div class="loading-fill" id="loading-fill"></div></div>
+    <p class="loading-text">Explorando la naturaleza...</p>
+  </div>
+
+  <!-- Start screen -->
+  <div class="start-screen hidden" id="start-screen">
+    <img src="/assets/game/otto/otto-celebrate-3.png" class="start-otto" alt="Otto explorador" />
+    <h1>&iexcl;Explora la Naturaleza!</h1>
+    <p>Toca los c&iacute;rculos brillantes en cada dibujo para descubrir datos incre&iacute;bles sobre la naturaleza de Venezuela.</p>
+    <button class="btn-game btn-game--primary" id="start-btn">&#x1F33F; &iexcl;Explorar!</button>
+  </div>
+
+  <!-- Intro overlay (shown on first scene) -->
+  <div class="intro-overlay hidden" id="intro-overlay">
+    <div class="intro-card">
+      <img src="/assets/game/otto/otto-celebrate-4.png" alt="Otto" />
+      <h2>&iexcl;Descubre la naturaleza con Otto!</h2>
+      <p>En cada lugar que visita Otto hay cosas incre&iacute;bles por descubrir. Toca los c&iacute;rculos dorados para aprender datos sobre plantas, animales, el clima y los paisajes de Venezuela.</p>
+      <button class="btn-game btn-game--primary" id="intro-go-btn">&#x1F50D; &iexcl;Empecemos!</button>
+    </div>
+  </div>
+
+  <!-- Fact card popup -->
+  <div class="popup hidden" id="fact-popup">
+    <div class="popup-card">
+      <span class="fact-emoji" id="fact-emoji"></span>
+      <h2 class="fact-name" id="fact-name"></h2>
+      <span class="fact-category" id="fact-category"></span>
+      <p class="fact-text" id="fact-text"></p>
+      <img class="popup-otto" id="fact-otto" alt="Otto" />
+      <p class="fact-dismiss">Toca para continuar</p>
+    </div>
+  </div>
+
+  <!-- Badge toast -->
+  <div class="badge-toast hidden" id="badge-toast">
+    <span class="badge-toast-emoji" id="badge-emoji"></span>
+    <span class="badge-toast-text" id="badge-text"></span>
+  </div>
+
+  <!-- Celebration -->
+  <div class="celebration hidden" id="celebration-screen">
+    <img class="celebration-otto" id="celebration-otto" alt="Otto" />
+    <h2 id="celebration-title">&iexcl;Muy bien!</h2>
+    <p id="celebration-subtitle">Siguiente aventura...</p>
+  </div>
+
+  <!-- Victory -->
+  <div class="victory hidden" id="victory-screen">
+    <img src="/assets/game/otto/otto-celebrate-5.png" class="victory-otto" alt="Otto celebrando" />
+    <h1>&iexcl;Gran explorador!</h1>
+    <p>Descubriste muchos datos sobre la naturaleza de Venezuela. Otto est&aacute; muy orgulloso de ti.</p>
+    <div class="victory-stats">&#x1F50D; Descubrimientos: <span id="victory-discoveries"></span></div>
+    <div class="victory-badge hidden" id="victory-badge">
+      <span class="victory-badge-emoji" id="victory-badge-emoji"></span>
+      <span class="victory-badge-name" id="victory-badge-name"></span>
+    </div>
+    <div class="victory-categories" id="victory-categories"></div>
+    <div class="victory-btns">
+      <button class="btn-game btn-game--primary" id="replay-btn">&#x1f504; Jugar de nuevo</button>
+      <a href="/aventuras/" class="btn-game btn-game--ghost">&#x2190; Volver</a>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/kaplay@3001.0.19/dist/kaplay.js"></script>
+<script src="config.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

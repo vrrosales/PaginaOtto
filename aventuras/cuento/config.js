@@ -80,15 +80,6 @@ var GAME_CONFIG = {
   // Easy mode uses panels 1, 3, 5, 8 (beginning, preparation, friend, ending)
   easyPanelIds: [1, 3, 5, 8],
 
-  ottoPoses: [
-    "/assets/game/otto/otto-celebrate-1",
-    "/assets/game/otto/otto-celebrate-2",
-    "/assets/game/otto/otto-celebrate-3",
-    "/assets/game/otto/otto-celebrate-4",
-    "/assets/game/otto/otto-celebrate-5",
-    "/assets/game/otto/otto-celebrate-6",
-  ],
-
   settings: {
     playbackInterval: 5000,
     celebrationDuration: 3000,
